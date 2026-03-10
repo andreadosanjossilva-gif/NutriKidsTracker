@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NutriKids Tracker</title>
+    <style>
+        :root { --p: #4CAF50; --s: #2196F3; --bg: #f0f2f5; }
+        body { font-family: sans-serif; background: var(--bg); margin: 0; padding: 15px; }
+        .card { background: white; border-radius: 15px; padding: 20px; margin-bottom: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h2 { color: var(--p); margin-top: 0; font-size: 1.2rem; }
+        .input-group { display: flex; gap: 10px; margin-bottom: 15px; }
+        input, select, textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; } /* 16px evita zoom no iOS */
+        button { width: 100%; background: var(--p); color: white; border: none; padding: 15px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        .imc-box { text-align: center; padding: 10px; border-radius: 8px; background: #e8f5e9; font-weight: bold; margin-bottom: 10px; }
+        .history { font-size: 0.9rem; color: #666; max-height: 150px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2>📊 Medidas Atuais</h2>
+        <div class="input-group">
+            <input type="number" id="peso" placeholder="Peso (kg)" value="42">
+            <input type="number" id="altura" placeholder="Altura (cm)" value="130">
+        </div>
+        <div id="imc-result" class="imc-box">IMC: --</div>
+    </div>
+
+    <div class="card">
+        <h2>🍎 Refeição & Fome</h2>
+        <select id="refeicao">
+            <option value="Bisnaguinha + Frango">Bisnaguinha c/ Frango + Suco</option>
+            <option value="Gelatina Caseira">Gelatina Caseira + Fruta</option>
+            <option value="Almoço/Jantar">Prato Completo (Equilibrado)</option>
+        </select>
+        <textarea id="obs" placeholder="Como ele reagiu hoje?" style="margin-top:10px"></textarea>
+        <button onclick="salvar()">Salvar no Diário</button>
+    </div>
+
+    <div class="card">
+        <h2>📜 Últimos Registros</h2>
+        <div id="historico" class="history">Nenhum registro ainda...</div>
+    </div>
+
+    <script>
+        function calcular() {
+            const p = parseFloat(document.getElementById('peso').value);
+            const a = parseFloat(document.getElementById('altura').value) / 100;
+            if(p && a) {
+                const imc = (p / (a * a)).toFixed(1);
+                document.getElementById('imc-result').innerText = `IMC: ${imc} (${imc > 22 ? 'Atenção' : 'Normal'})`;
+            }
+        }
+
+        function salvar() {
+            const dados = {
+                data: new Date().toLocaleDateString(),
+                peso: document.getElementById('peso').value,
+                refeicao: document.getElementById('refeicao').value,
+                obs: document.getElementById('obs').value
+            };
+            let hist = JSON.parse(localStorage.getItem('nutri_hist') || '[]');
+            hist.unshift(dados);
+            localStorage.setItem('nutri_hist', JSON.stringify(hist));
+            renderizar();
+            alert("Registrado!");
+        }
+
+        function renderizar() {
+            const hist = JSON.parse(localStorage.getItem('nutri_hist') || '[]');
+            const container = document.getElementById('historico');
+            container.innerHTML = hist.map(item => `<div><strong>${item.data}</strong>: ${item.peso}kg - ${item.refeicao}</div>`).join('<hr>');
+            calcular();
+        }
+
+        document.querySelectorAll('input').forEach(i => i.oninput = calcular);
+        renderizar();
+    </script>
+</body>
+</html>
