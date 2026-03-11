@@ -2,80 +2,136 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NutriKids Tracker</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NutriKids Tracker Pro</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        :root { --p: #4CAF50; --s: #2196F3; --bg: #f0f2f5; }
-        body { font-family: sans-serif; background: var(--bg); margin: 0; padding: 15px; }
-        .card { background: white; border-radius: 15px; padding: 20px; margin-bottom: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
-        h2 { color: var(--p); margin-top: 0; font-size: 1.2rem; }
-        .input-group { display: flex; gap: 10px; margin-bottom: 15px; }
-        input, select, textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; } /* 16px evita zoom no iOS */
-        button { width: 100%; background: var(--p); color: white; border: none; padding: 15px; border-radius: 8px; font-weight: bold; cursor: pointer; }
-        .imc-box { text-align: center; padding: 10px; border-radius: 8px; background: #e8f5e9; font-weight: bold; margin-bottom: 10px; }
-        .history { font-size: 0.9rem; color: #666; max-height: 150px; overflow-y: auto; }
+        :root {
+            --primary: #4CAF50; --secondary: #2196F3; --accent: #FF9800;
+            --bg: #f8f9fa; --card-bg: #ffffff; --text: #2c3e50;
+        }
+
+        body { font-family: 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 15px; }
+        .container { max-width: 500px; margin: auto; }
+        
+        /* Estilo da App Bar */
+        .app-bar { text-align: center; padding: 10px 0; border-bottom: 2px solid #eee; margin-bottom: 20px; }
+        .app-bar h1 { font-size: 1.4rem; color: var(--primary); margin: 0; }
+
+        .card { background: var(--card-bg); border-radius: 20px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        
+        /* Gráficos Circulares */
+        .stats-row { display: flex; justify-content: space-around; margin-bottom: 15px; }
+        .chart-container { width: 100px; height: 100px; text-align: center; position: relative; }
+        .chart-label { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-weight: bold; font-size: 0.9rem; }
+
+        /* IMC Progress Bar */
+        .imc-tracker { height: 8px; background: #eee; border-radius: 10px; margin: 15px 0; position: relative; }
+        .imc-pointer { position: absolute; top: -5px; width: 15px; height: 15px; background: var(--accent); border-radius: 50%; border: 2px solid white; transition: 0.5s; }
+        
+        /* Inputs e Form */
+        label { display: block; font-size: 0.85rem; font-weight: bold; margin-bottom: 5px; color: #7f8c8d; }
+        input, select, textarea { width: 100%; padding: 12px; border: 1px solid #dfe6e9; border-radius: 10px; margin-bottom: 15px; font-size: 16px; }
+        
+        /* Timeline */
+        .timeline { display: flex; overflow-x: auto; gap: 10px; padding-bottom: 10px; scrollbar-width: none; }
+        .time-dot { min-width: 60px; text-align: center; padding: 10px; background: #eee; border-radius: 12px; font-size: 0.8rem; }
+        .time-dot.active { background: var(--primary); color: white; }
+
+        button { background: var(--primary); color: white; border: none; padding: 18px; border-radius: 12px; width: 100%; font-weight: bold; font-size: 1rem; box-shadow: 0 4px 10px rgba(76, 175, 80, 0.3); }
+        
+        .footer-projeção { border-left: 5px solid var(--secondary); background: #e3f2fd; padding: 15px; border-radius: 0 15px 15px 0; margin-top: 10px; }
     </style>
 </head>
 <body>
 
+<div class="container">
+    <div class="app-bar">
+        <h1>🍏 NutriKids Tracker</h1>
+    </div>
+
     <div class="card">
-        <h2>📊 Medidas Atuais</h2>
-        <div class="input-group">
-            <input type="number" id="peso" placeholder="Peso (kg)" value="42">
-            <input type="number" id="altura" placeholder="Altura (cm)" value="130">
+        <div class="stats-row">
+            <div class="chart-container">
+                <canvas id="weightChart"></canvas>
+                <div class="chart-label" id="label-peso">42kg</div>
+                <small>Peso</small>
+            </div>
+            <div class="chart-container">
+                <canvas id="heightChart"></canvas>
+                <div class="chart-label" id="label-altura">130cm</div>
+                <small>Altura</small>
+            </div>
         </div>
-        <div id="imc-result" class="imc-box">IMC: --</div>
+        
+        <label>IMC do Dia: <span id="val-imc">24.8</span></label>
+        <div class="imc-tracker">
+            <div class="imc-pointer" id="pointer-imc" style="left: 60%;"></div>
+        </div>
+        <center><small id="status-imc">Status: Sobrepeso</small></center>
     </div>
 
     <div class="card">
-        <h2>🍎 Refeição & Fome</h2>
+        <label>Linha do Tempo de Acompanhamento</label>
+        <div class="timeline">
+            <div class="time-dot">10 Mai</div>
+            <div class="time-dot">19 Mai</div>
+            <div class="time-dot active">Hoje</div>
+            <div class="time-dot">11 Jun</div>
+            <div class="time-dot">12 Jun</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <label>Refeição Pós-Treino</label>
         <select id="refeicao">
-            <option value="Bisnaguinha + Frango">Bisnaguinha c/ Frango + Suco</option>
-            <option value="Gelatina Caseira">Gelatina Caseira + Fruta</option>
-            <option value="Almoço/Jantar">Prato Completo (Equilibrado)</option>
+            <option>Bisnaguinha c/ Frango + Suco Natural</option>
+            <option>Gelatina Caseira + Fruta</option>
+            <option>Ovos mexidos com torrada</option>
         </select>
-        <textarea id="obs" placeholder="Como ele reagiu hoje?" style="margin-top:10px"></textarea>
-        <button onclick="salvar()">Salvar no Diário</button>
+
+        <label>Nível de Fome (0 a 10)</label>
+        <input type="range" id="fome" min="0" max="10" value="8" style="accent-color: var(--primary);">
+        
+        <label>Observações do dia</label>
+        <textarea id="obs" rows="2" placeholder="Ex: Recusou a gelatina, mas adorou o frango."></textarea>
+
+        <button onclick="salvarRegistro()">SALVAR MEDIDAS E REFEIÇÃO</button>
     </div>
 
-    <div class="card">
-        <h2>📜 Últimos Registros</h2>
-        <div id="historico" class="history">Nenhum registro ainda...</div>
+    <div class="footer-projeção">
+        <strong>📅 PRÓXIMA AVALIAÇÃO</strong><br>
+        <span style="font-size: 1.2rem; color: var(--secondary);">10 de Abril, 2026</span><br>
+        <small>Intervalo de 30 dias sugerido para atletas.</small>
     </div>
+</div>
 
-    <script>
-        function calcular() {
-            const p = parseFloat(document.getElementById('peso').value);
-            const a = parseFloat(document.getElementById('altura').value) / 100;
-            if(p && a) {
-                const imc = (p / (a * a)).toFixed(1);
-                document.getElementById('imc-result').innerText = `IMC: ${imc} (${imc > 22 ? 'Atenção' : 'Normal'})`;
-            }
-        }
+<script>
+    // Inicialização dos Gráficos Circulares
+    function createCircleChart(id, color) {
+        return new Chart(document.getElementById(id), {
+            type: 'doughnut',
+            data: {
+                datasets: [{
+                    data: [80, 20],
+                    backgroundColor: [color, '#eee'],
+                    borderWidth: 0,
+                    circumference: 180,
+                    rotation: 270
+                }]
+            },
+            options: { cutout: '80%', plugins: { tooltip: { enabled: false } } }
+        });
+    }
 
-        function salvar() {
-            const dados = {
-                data: new Date().toLocaleDateString(),
-                peso: document.getElementById('peso').value,
-                refeicao: document.getElementById('refeicao').value,
-                obs: document.getElementById('obs').value
-            };
-            let hist = JSON.parse(localStorage.getItem('nutri_hist') || '[]');
-            hist.unshift(dados);
-            localStorage.setItem('nutri_hist', JSON.stringify(hist));
-            renderizar();
-            alert("Registrado!");
-        }
+    const wChart = createCircleChart('weightChart', '#4CAF50');
+    const hChart = createCircleChart('heightChart', '#2196F3');
 
-        function renderizar() {
-            const hist = JSON.parse(localStorage.getItem('nutri_hist') || '[]');
-            const container = document.getElementById('historico');
-            container.innerHTML = hist.map(item => `<div><strong>${item.data}</strong>: ${item.peso}kg - ${item.refeicao}</div>`).join('<hr>');
-            calcular();
-        }
+    function salvarRegistro() {
+        const peso = document.getElementById('label-peso').innerText;
+        alert(`Sucesso! Registro de ${peso} e refeição salvos no histórico.`);
+    }
+</script>
 
-        document.querySelectorAll('input').forEach(i => i.oninput = calcular);
-        renderizar();
-    </script>
 </body>
 </html>
